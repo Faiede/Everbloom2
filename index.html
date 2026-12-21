@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#32233d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="Something I Made — A 3D fantasy adventure game and Christmas gift for Izzy." />
+    <title>Something I Made — For Izzy ♡</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23f5d4ef'/%3E%3Cellipse cx='23' cy='21' rx='6' ry='15' transform='rotate(-10 23 21)' fill='%23fff' stroke='%236f4d7f' stroke-width='2'/%3E%3Cellipse cx='41' cy='21' rx='6' ry='15' transform='rotate(10 41 21)' fill='%23fff' stroke='%236f4d7f' stroke-width='2'/%3E%3Ccircle cx='32' cy='39' r='15' fill='%23fff' stroke='%236f4d7f' stroke-width='2'/%3E%3Ccircle cx='26' cy='38' r='2.3' fill='%233c2a4d'/%3E%3Ccircle cx='38' cy='38' r='2.3' fill='%233c2a4d'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="game-root">
+      <canvas id="game-canvas" aria-label="Something I Made 3D game world"></canvas>
+
+      <!-- Main Menu -->
+      <section id="main-menu" class="overlay-screen active" aria-label="Main Menu">
+        <div class="menu-backdrop"></div>
+        <div class="menu-content">
+          <div class="menu-crest" aria-hidden="true">✦</div>
+          <h1 class="game-title">Something I Made</h1>
+          <p class="game-subtitle">A little world of stars, secrets &amp; finding each other</p>
+          <p class="game-dedication">A Christmas gift for Izzy ♡</p>
+          <div class="menu-buttons">
+            <button id="btn-continue" class="btn btn-primary hidden" type="button">Continue Journey</button>
+            <button id="btn-new-game" class="btn btn-primary" type="button">Start Adventure</button>
+            <button id="btn-chapters" class="btn btn-secondary" type="button">Chapters</button>
+            <button id="btn-menu-settings" class="btn btn-secondary" type="button">Settings</button>
+          </div>
+          <p class="menu-hint">Touchscreen or Keyboard &amp; Mouse • Works offline after load</p>
+        </div>
+      </section>
+
+      <!-- Loading / Chapter Transition Card -->
+      <section id="chapter-card" class="overlay-screen chapter-card" aria-live="polite">
+        <div class="chapter-card-inner">
+          <span id="chapter-card-num" class="chapter-num">Chapter I</span>
+          <h2 id="chapter-card-title" class="chapter-title">The Awakening</h2>
+          <p id="chapter-card-sub" class="chapter-sub">Where two distant stars remember their thread</p>
+          <div class="chapter-divider" aria-hidden="true">✦ ── ⋆ ── ✦</div>
+        </div>
+      </section>
+
+      <!-- Gameplay HUD -->
+      <div id="hud" class="hud hidden">
+        <!-- Top Left: Health, Energy, Collectibles -->
+        <div class="hud-top-left">
+          <div class="hud-status-card">
+            <div class="hearts-row" id="hud-hearts" aria-label="Health"></div>
+            <div class="energy-bar-wrap" aria-label="Star Energy">
+              <div class="energy-bar-fill" id="hud-energy-fill"></div>
+            </div>
+            <div class="hud-counters">
+              <span class="counter-pill" id="hud-stars" title="Star Fragments">✦ 0</span>
+              <span class="counter-pill" id="hud-ribbons" title="Keepsakes">♡ 0</span>
+              <span class="counter-pill" id="hud-memories" title="Memories">◈ 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Center: Objective Star Compass & Boss Bar -->
+        <div class="hud-top-center">
+          <div class="compass-pill" id="hud-compass">
+            <span class="compass-arrow" id="compass-arrow">▲</span>
+            <span class="compass-label" id="compass-label">Follow the starlight</span>
+            <span class="compass-dist" id="compass-dist"></span>
+          </div>
+          <div class="boss-bar hidden" id="boss-bar">
+            <div class="boss-name-row">
+              <span id="boss-name">Forest Guardian</span>
+              <span id="boss-phase"></span>
+            </div>
+            <div class="boss-hp-track">
+              <div class="boss-hp-fill" id="boss-hp-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Right: Chapter, Quest & Utility buttons -->
+        <div class="hud-top-right">
+          <div class="hud-actions">
+            <button id="btn-hud-bag" class="icon-btn" type="button" title="Inventory & Journal (I)" aria-label="Inventory and Journal">🎒</button>
+            <button id="btn-hud-mute" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">♪</button>
+            <button id="btn-hud-pause" class="icon-btn" type="button" title="Pause (Esc)" aria-label="Pause">❚❚</button>
+          </div>
+          <div class="quest-card" id="hud-quest-card">
+            <div class="quest-chapter" id="hud-chapter-label">Ch. 1 • Meadow</div>
+            <div class="quest-text" id="hud-quest-text">Explore the meadow</div>
+          </div>
+        </div>
+
+        <!-- Toast / Notification -->
+        <div id="hud-toast" class="hud-toast hidden" role="status"></div>
+
+        <!-- Center Interaction Prompt -->
+        <button id="btn-interact-prompt" class="interact-prompt hidden" type="button">
+          <span class="interact-key">E</span>
+          <span id="interact-label">Talk</span>
+        </button>
+
+        <!-- Low-HP / Hit Vignette & Star Sense Tint -->
+        <div id="screen-flash" class="screen-flash"></div>
+        <div id="sense-vignette" class="sense-vignette"></div>
+
+        <!-- Bottom Center (Desktop Ability Bar) -->
+        <div class="ability-bar" id="ability-bar" aria-label="Star Magic Abilities">
+          <button class="ability-slot" data-ability="bolt" type="button" title="Star Bolt (1 / Click)">
+            <span class="ability-icon">✦</span>
+            <span class="ability-name">Bolt</span>
+            <span class="ability-key">1</span>
+            <span class="ability-cd"></span>
+          </button>
+          <button class="ability-slot" data-ability="dash" type="button" title="Starlight Dash (2 / Shift)">
+            <span class="ability-icon">✧</span>
+            <span class="ability-name">Dash</span>
+            <span class="ability-key">2</span>
+            <span class="ability-cd"></span>
+          </button>
+          <button class="ability-slot" data-ability="shield" type="button" title="Star Shield (3)">
+            <span class="ability-icon">◈</span>
+            <span class="ability-name">Shield</span>
+            <span class="ability-key">3</span>
+            <span class="ability-cd"></span>
+          </button>
+          <button class="ability-slot" data-ability="burst" type="button" title="Celestial Burst (4)">
+            <span class="ability-icon">✺</span>
+            <span class="ability-name">Burst</span>
+            <span class="ability-key">4</span>
+            <span class="ability-cd"></span>
+          </button>
+          <button class="ability-slot" data-ability="sense" type="button" title="Star Sense (5 / R)">
+            <span class="ability-icon">◎</span>
+            <span class="ability-name">Sense</span>
+            <span class="ability-key">5</span>
+            <span class="ability-cd"></span>
+          </button>
+        </div>
+
+        <!-- Mobile Touch Controls -->
+        <div id="touch-controls" class="touch-controls hidden">
+          <div id="joystick-zone" class="joystick-zone" aria-label="Move Joystick">
+            <div class="joystick-base" id="joystick-base">
+              <div class="joystick-knob" id="joystick-knob"></div>
+            </div>
+          </div>
+
+          <div class="touch-right">
+            <button id="touch-sense" class="touch-btn touch-sm t-sense" type="button" aria-label="Star Sense">◎<span>Sense</span></button>
+            <button id="touch-shield" class="touch-btn touch-sm t-shield" type="button" aria-label="Star Shield">◈<span>Shield</span></button>
+            <button id="touch-burst" class="touch-btn touch-sm t-burst" type="button" aria-label="Celestial Burst">✺<span>Burst</span></button>
+            <button id="touch-dash" class="touch-btn touch-md t-dash" type="button" aria-label="Starlight Dash">✧<span>Dash</span></button>
+            <button id="touch-bolt" class="touch-btn touch-md t-bolt" type="button" aria-label="Star Bolt">✦<span>Cast</span></button>
+            <button id="touch-jump" class="touch-btn touch-lg t-jump" type="button" aria-label="Jump">↑<span>Jump</span></button>
+            <button id="touch-interact" class="touch-btn touch-md t-act hidden" type="button" aria-label="Interact">♡<span>Use</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dialogue Box -->
+      <section id="dialogue-box" class="dialogue-box hidden" aria-live="polite">
+        <div class="dialogue-card">
+          <div class="dialogue-header">
+            <span id="dialogue-speaker" class="dialogue-speaker">Izzy</span>
+            <span id="dialogue-tag" class="dialogue-tag"></span>
+          </div>
+          <p id="dialogue-text" class="dialogue-text"></p>
+          <div class="dialogue-choices hidden" id="dialogue-choices"></div>
+          <button id="btn-dialogue-next" class="dialogue-next" type="button">Next ▸</button>
+        </div>
+      </section>
+
+      <!-- Special Item / Scratched Photo Viewer Modal -->
+      <section id="artifact-modal" class="overlay-screen modal-screen hidden" aria-label="Discovery">
+        <div class="modal-card artifact-card">
+          <button class="modal-close" id="btn-artifact-close" type="button" aria-label="Close">×</button>
+          <h3 id="artifact-title" class="modal-title">A Faded Photograph</h3>
+          <canvas id="artifact-canvas" width="320" height="240" class="artifact-canvas"></canvas>
+          <p id="artifact-caption" class="artifact-caption"></p>
+          <button class="btn btn-primary" id="btn-artifact-ok" type="button">Keep in Journal</button>
+        </div>
+      </section>
+
+      <!-- Inventory & Journal Modal -->
+      <section id="bag-modal" class="overlay-screen modal-screen hidden" aria-label="Inventory and Journal">
+        <div class="modal-card bag-card">
+          <button class="modal-close" id="btn-bag-close" type="button" aria-label="Close">×</button>
+          <h3 class="modal-title">Izzy's Satchel</h3>
+          <div class="tab-row">
+            <button class="tab-btn active" data-tab="items" type="button">Items</button>
+            <button class="tab-btn" data-tab="quests" type="button">Quests</button>
+            <button class="tab-btn" data-tab="memories" type="button">Memories</button>
+            <button class="tab-btn" data-tab="clues" type="button">Clues</button>
+          </div>
+          <div id="bag-content" class="bag-content"></div>
+        </div>
+      </section>
+
+      <!-- Pause Menu -->
+      <section id="pause-menu" class="overlay-screen modal-screen hidden" aria-label="Paused">
+        <div class="modal-card menu-modal-card">
+          <h3 class="modal-title">Paused</h3>
+          <p class="modal-sub" id="pause-chapter-info">Chapter 1 — The Awakening</p>
+          <div class="menu-buttons">
+            <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+            <button id="btn-save-now" class="btn btn-secondary" type="button">Save Progress</button>
+            <button id="btn-restart-cp" class="btn btn-secondary" type="button">Return to Checkpoint</button>
+            <button id="btn-pause-chapters" class="btn btn-secondary" type="button">Chapters</button>
+            <button id="btn-pause-settings" class="btn btn-secondary" type="button">Settings</button>
+            <button id="btn-main-menu" class="btn btn-ghost" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chapters Modal -->
+      <section id="chapters-modal" class="overlay-screen modal-screen hidden" aria-label="Chapter Select">
+        <div class="modal-card chapters-card">
+          <button class="modal-close" id="btn-chapters-close" type="button" aria-label="Close">×</button>
+          <h3 class="modal-title">Chapters</h3>
+          <p class="modal-sub">Revisit any unlocked world</p>
+          <div id="chapters-list" class="chapters-list"></div>
+          <div class="chapters-footer">
+            <button id="btn-unlock-all" class="btn btn-ghost btn-sm" type="button">Unlock All Chapters</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings Modal -->
+      <section id="settings-modal" class="overlay-screen modal-screen hidden" aria-label="Settings">
+        <div class="modal-card settings-card">
+          <button class="modal-close" id="btn-settings-close" type="button" aria-label="Close">×</button>
+          <h3 class="modal-title">Settings</h3>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Master Volume</span>
+              <input id="set-volume" type="range" min="0" max="100" value="75" />
+            </label>
+            <label class="setting-row">
+              <span>Music Volume</span>
+              <input id="set-music" type="range" min="0" max="100" value="65" />
+            </label>
+            <label class="setting-row">
+              <span>SFX Volume</span>
+              <input id="set-sfx" type="range" min="0" max="100" value="85" />
+            </label>
+            <label class="setting-row">
+              <span>Mute All Audio</span>
+              <input id="set-mute" type="checkbox" />
+            </label>
+            <label class="setting-row">
+              <span>Graphics Quality</span>
+              <select id="set-quality">
+                <option value="low">Battery Saver (Low)</option>
+                <option value="medium" selected>Balanced (Medium)</option>
+                <option value="high">Sparkle (High)</option>
+              </select>
+            </label>
+            <label class="setting-row">
+              <span>Camera Sensitivity</span>
+              <input id="set-sens" type="range" min="40" max="180" value="100" />
+            </label>
+            <label class="setting-row">
+              <span>Touch Controls</span>
+              <select id="set-touch">
+                <option value="auto" selected>Auto Detect</option>
+                <option value="on">Always Show</option>
+                <option value="off">Hide</option>
+              </select>
+            </label>
+            <label class="setting-row">
+              <span>Invert Camera Y</span>
+              <input id="set-invert-y" type="checkbox" />
+            </label>
+          </div>
+          <div class="settings-actions">
+            <button id="btn-reset-save" class="btn btn-ghost btn-sm" type="button">Reset Saved Progress</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over / Gentle Retry -->
+      <section id="gameover-modal" class="overlay-screen modal-screen hidden" aria-label="Fainted">
+        <div class="modal-card menu-modal-card">
+          <div class="menu-crest">♡</div>
+          <h3 class="modal-title">The stars caught you!</h3>
+          <p class="modal-sub">Don't worry — the red thread never lets go. Try again from your last lantern.</p>
+          <div class="menu-buttons">
+            <button id="btn-retry-cp" class="btn btn-primary" type="button">Wake at Lantern</button>
+            <button id="btn-go-menu" class="btn btn-secondary" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Christmas Ending Overlay -->
+      <section id="ending-overlay" class="overlay-screen ending-overlay hidden" aria-label="Christmas Ending">
+        <div class="ending-vignette"></div>
+        <div class="ending-content">
+          <div id="ending-letter" class="ending-letter"></div>
+          <div id="ending-title-block" class="ending-title-block hidden">
+            <h2 class="ending-main-title">Something I Made</h2>
+            <p class="ending-tagline">An adventure about finding each other, again and again.</p>
+            <p class="ending-merry">Merry Christmas, Izzy. ♡</p>
+          </div>
+          <div id="ending-question-placeholder" class="ending-placeholder hidden">
+            <span class="placeholder-badge">Personal Note Placeholder</span>
+            <p class="placeholder-text" id="ending-question-text"></p>
+            <div class="ending-actions">
+              <button id="btn-ending-replay" class="btn btn-secondary" type="button">Replay Ending</button>
+              <button id="btn-ending-menu" class="btn btn-primary" type="button">Return to Title</button>
+            </div>
+          </div>
+        </div>
+        <button id="btn-ending-skip" class="ending-skip hidden" type="button">Reveal Full Message</button>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
